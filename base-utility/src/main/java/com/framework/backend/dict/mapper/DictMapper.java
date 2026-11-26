@@ -1,4 +1,4 @@
-package com.framework.backend.dict.dao;
+package com.framework.backend.dict.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.framework.backend.dict.entity.Dict;

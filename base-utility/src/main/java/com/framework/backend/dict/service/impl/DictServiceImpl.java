@@ -7,7 +7,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.framework.backend.common.MyPage;
 import com.framework.backend.common.exception.BusinessException;
-import com.framework.backend.dict.dao.DictMapper;
+import com.framework.backend.dict.mapper.DictMapper;
 import com.framework.backend.dict.entity.Dict;
 import com.framework.backend.dict.service.DictService;
 import java.util.List;
