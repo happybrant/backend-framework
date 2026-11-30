@@ -3,6 +3,7 @@ package com.framework.backend.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.framework.backend.model.entity.Role;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author fucong
@@ -17,6 +18,14 @@ public interface RoleService extends IService<Role> {
    * @return
    */
   List<String> getByUserId(String userId);
+
+  /**
+   * 根据用户id列表批量获取角色code映射
+   *
+   * @param userIds
+   * @return key: userId, value: 角色code列表
+   */
+  Map<String, List<String>> getByUserIds(List<String> userIds);
 
   /**
    * 添加角色

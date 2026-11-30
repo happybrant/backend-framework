@@ -11,7 +11,9 @@ import com.framework.backend.model.entity.Role;
 import com.framework.backend.model.entity.UserRoleRel;
 import com.framework.backend.service.RoleService;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +45,34 @@ public class RoleServiceImpl extends ServiceImpl<RoleMapper, Role> implements Ro
       }
     }
     return roleCodes;
+  }
+
+  @Override
+  public Map<String, List<String>> getByUserIds(List<String> userIds) {
+    Map<String, List<String>> result = new HashMap<>();
+    if (userIds == null || userIds.isEmpty()) {
+      return result;
+    }
+    QueryWrapper<UserRoleRel> relWrapper = new QueryWrapper<>();
+    relWrapper.lambda().in(UserRoleRel::getUserId, userIds);
+    List<UserRoleRel> relList = userRoleMapper.selectList(relWrapper);
+    if (relList.isEmpty()) {
+      return result;
+    }
+    List<String> roleIds =
+        relList.stream().map(UserRoleRel::getRoleId).distinct().collect(Collectors.toList());
+    List<Role> roles = listByIds(roleIds);
+    Map<String, String> roleIdToCode =
+        roles.stream().collect(Collectors.toMap(Role::getId, Role::getCode));
+    Map<String, List<String>> tempMap = new HashMap<>();
+    for (UserRoleRel rel : relList) {
+      String code = roleIdToCode.get(rel.getRoleId());
+      if (code != null) {
+        tempMap.computeIfAbsent(rel.getUserId(), k -> new ArrayList<>()).add(code);
+      }
+    }
+    result.putAll(tempMap);
+    return result;
   }
 
   @Override

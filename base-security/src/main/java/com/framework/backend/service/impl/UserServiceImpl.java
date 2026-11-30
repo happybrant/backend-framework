@@ -11,9 +11,12 @@ import com.framework.backend.model.entity.User;
 import com.framework.backend.service.AuthorizationService;
 import com.framework.backend.service.RoleService;
 import com.framework.backend.service.UserService;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -154,6 +157,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
     MyPage<User> page = new MyPage<>(user.getCurrentPage(), user.getPageSize());
     page = baseMapper.selectPage(page, queryWrapper);
+    List<String> userIds = page.getRecords().stream().map(User::getId).collect(Collectors.toList());
+    Map<String, List<String>> roleCodesMap = roleService.getByUserIds(userIds);
+    page.getRecords().forEach(u -> u.setRoleCodes(roleCodesMap.getOrDefault(u.getId(), Collections.emptyList())));
     return page;
   }
 
