@@ -27,6 +27,8 @@ public class AttachmentController {
   @Resource(name = "${base.utility.file.operator}")
   FileOperator fileOperator;
 
+
+
   @Operation(description = "附件上传")
   @RequestMapping(value = "/upload", method = RequestMethod.POST)
   public String upload(@RequestParam("file") MultipartFile file) {

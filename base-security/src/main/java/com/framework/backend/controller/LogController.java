@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 /**
  * @author fucong
  * @since 2025/7/18 17:16
@@ -26,5 +28,11 @@ public class LogController {
   @PostMapping("/pageList")
   public MyPage<SecurityLog> pageList(@RequestBody SecurityLog log) {
     return logService.pageList(log);
+  }
+
+  @Operation(description = "日志统计")
+  @GetMapping("/statistics")
+  public Map<String, Long> getStatistics() {
+    return logService.getStatistics();
   }
 }
