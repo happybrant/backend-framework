@@ -3,6 +3,7 @@ package com.framework.backend.attachment.service.impl;
 import com.framework.backend.attachment.entity.Attachment;
 import com.framework.backend.attachment.service.AttachmentService;
 import com.framework.backend.attachment.service.FileOperator;
+import com.framework.backend.attachment.utils.AttachmentPathUtils;
 import com.framework.backend.attachment.utils.MinIoUtils;
 import com.framework.backend.common.exception.BusinessException;
 import jakarta.servlet.http.HttpServletResponse;
@@ -37,15 +38,20 @@ public class MinIoFileOperator implements FileOperator {
   final String storageMode = "minio";
 
   @Override
-  public String upload(MultipartFile file) {
+  public String upload(MultipartFile file, String directory) {
     String originalFilename = file.getOriginalFilename();
     if (StringUtils.isEmpty(originalFilename)) {
       throw new BusinessException("文件名称不存在！");
     }
+    String relativeDirectory = AttachmentPathUtils.normalizeDirectory(directory);
     String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
     String newFileName = UUID.randomUUID() + extension;
-    minioUtils.uploadFile(file, bucketName, newFileName);
-    String path = endpoint + "/" + bucketName + "/" + newFileName;
+    String objectName =
+        StringUtils.isNotBlank(relativeDirectory)
+            ? relativeDirectory + "/" + newFileName
+            : newFileName;
+    minioUtils.uploadFile(file, bucketName, objectName);
+    String path = endpoint + "/" + bucketName + "/" + objectName;
     Attachment attachment = new Attachment();
     attachment.setName(newFileName);
     attachment.setOriginName(originalFilename);
@@ -74,16 +80,20 @@ public class MinIoFileOperator implements FileOperator {
       throw new BusinessException("附件路径不存在");
     }
 
-    // 从路径中提取对象名称 (endpoint/bucketName/objectName 格式)
+    // 从 fullPath (endpoint/bucket/objectName) 解析 objectName，支持带目录前缀
+    String pathPrefix = endpoint + "/" + bucketName + "/";
     String objectName;
-    if (fullPath.contains(bucketName + "/")) {
+    if (fullPath.startsWith(pathPrefix)) {
+      objectName = fullPath.substring(pathPrefix.length());
+    } else if (fullPath.contains(bucketName + "/")) {
       objectName = fullPath.substring(fullPath.indexOf(bucketName + "/") + bucketName.length() + 1);
     } else {
-      // 如果路径格式不匹配，尝试直接获取最后一段
       objectName = fullPath.substring(fullPath.lastIndexOf("/") + 1);
     }
+    if (StringUtils.isEmpty(objectName)) {
+      throw new BusinessException("附件路径格式错误！");
+    }
 
-    // 设置响应头，使用原文件名
     try {
       response.reset();
       response.setHeader(
@@ -93,7 +103,6 @@ public class MinIoFileOperator implements FileOperator {
       response.setContentType("application/octet-stream");
       response.setCharacterEncoding("UTF-8");
 
-      // 调用 MinIoUtils 下载文件
       minioUtils.fileDownload(objectName, bucketName, response);
     } catch (Exception e) {
       log.error("下载文件失败：{}", e.getMessage());

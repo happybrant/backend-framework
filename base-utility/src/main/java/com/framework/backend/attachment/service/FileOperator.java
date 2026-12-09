@@ -14,9 +14,10 @@ public interface FileOperator {
    * 上传文件
    *
    * @param file 文件
+   * @param directory 目录路径
    * @return 文件id
    */
-  String upload(MultipartFile file);
+  String upload(MultipartFile file, String directory);
 
   /**
    * 下载文件

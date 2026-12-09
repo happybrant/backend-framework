@@ -31,11 +31,13 @@ public class AttachmentController {
 
   @Operation(description = "附件上传")
   @RequestMapping(value = "/upload", method = RequestMethod.POST)
-  public String upload(@RequestParam("file") MultipartFile file) {
+  public String upload(
+      @RequestParam("file") MultipartFile file,
+      @RequestParam(required = false) String directory) {
     if (file == null || file.isEmpty()) {
       throw new BusinessException("文件为空！");
     }
-    return fileOperator.upload(file);
+    return fileOperator.upload(file, directory);
   }
 
   @Operation(description = "附件下载")

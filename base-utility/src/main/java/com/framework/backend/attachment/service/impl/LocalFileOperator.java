@@ -3,6 +3,7 @@ package com.framework.backend.attachment.service.impl;
 import com.framework.backend.attachment.entity.Attachment;
 import com.framework.backend.attachment.service.AttachmentService;
 import com.framework.backend.attachment.service.FileOperator;
+import com.framework.backend.attachment.utils.AttachmentPathUtils;
 import com.framework.backend.common.exception.BusinessException;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.*;
@@ -30,17 +31,30 @@ public class LocalFileOperator implements FileOperator {
   final String storageMode = "local";
 
   @Override
-  public String upload(MultipartFile file) {
+  public String upload(MultipartFile file, String directory) {
     String originalFilename = file.getOriginalFilename();
     if (StringUtils.isEmpty(originalFilename)) {
       throw new BusinessException("文件名称不存在！");
     }
+    String relativeDirectory = AttachmentPathUtils.normalizeDirectory(directory);
     String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
     String newFileName = UUID.randomUUID() + extension;
-    if (!createDirectory(dir)) {
-      throw new BusinessException("目录创建失败！");
+    String fullDirectory =
+        StringUtils.isNotBlank(relativeDirectory) ? dir + "/" + relativeDirectory : dir;
+    try {
+      File baseDir = new File(dir).getCanonicalFile();
+      File targetDir = new File(fullDirectory).getCanonicalFile();
+      if (!targetDir.equals(baseDir) && !targetDir.getPath().startsWith(baseDir.getPath() + File.separator)) {
+        throw new BusinessException("目录路径非法！");
+      }
+      fullDirectory = targetDir.getPath();
+    } catch (IOException e) {
+      throw new BusinessException("目录路径非法！");
     }
-    String path = dir + "/" + newFileName;
+    if (!createDirectory(fullDirectory)) {
+      throw new BusinessException(String.format("%s目录创建失败！", fullDirectory));
+    }
+    String path = fullDirectory + File.separator + newFileName;
     try {
       file.transferTo(new File(path));
     } catch (IOException e) {
@@ -103,7 +117,7 @@ public class LocalFileOperator implements FileOperator {
   public boolean createDirectory(String path) {
     File directory = new File(path);
     if (!directory.exists()) {
-      return directory.mkdir();
+      return directory.mkdirs();
     }
     return true;
   }
